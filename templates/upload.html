@@ -1,0 +1,295 @@
+{% extends "base.html" %}
+{% block title %}Upload Template — ClaudProject{% endblock %}
+
+{% block head %}
+<style>
+  .upload-page { padding: 40px 24px 80px; }
+  .upload-zone {
+    border: 2px dashed var(--border);
+    border-radius: 20px;
+    padding: 64px 32px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.3s;
+    background: var(--surface);
+    position: relative;
+    overflow: hidden;
+  }
+  .upload-zone.dragover {
+    border-color: var(--accent);
+    background: var(--accent)11;
+  }
+  .upload-zone .upload-icon {
+    font-size: 56px; margin-bottom: 16px;
+    animation: float 3s ease-in-out infinite;
+  }
+  @keyframes float { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-8px)} }
+  .upload-zone h3 { font-size: 20px; font-weight: 700; margin-bottom: 8px; }
+  .upload-zone p { color: var(--muted); font-size: 14px; }
+  .upload-zone input[type="file"] {
+    position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%;
+  }
+
+  .file-info {
+    display: none;
+    background: var(--surface2);
+    border: 1px solid var(--success)44;
+    border-radius: 12px; padding: 16px 20px;
+    margin-top: 16px;
+    align-items: center; gap: 16px;
+  }
+  .file-info.show { display: flex; }
+  .file-info .file-icon { font-size: 32px; }
+  .file-info .file-meta { flex: 1; }
+  .file-info .file-name { font-weight: 700; font-size: 15px; }
+  .file-info .file-size { color: var(--muted); font-size: 12px; }
+  .file-info .remove-btn {
+    background: var(--danger)22; color: var(--danger);
+    border: 1px solid var(--danger)44;
+    border-radius: 6px; padding: 4px 10px;
+    font-size: 12px; cursor: pointer;
+    font-family: 'Syne', sans-serif;
+  }
+
+  .slides-preview {
+    display: none; margin-top: 24px;
+  }
+  .slides-preview.show { display: block; }
+  .slides-preview h4 {
+    font-size: 14px; color: var(--muted); margin-bottom: 12px;
+    font-family: 'Space Mono', monospace; text-transform: uppercase; letter-spacing: 1px;
+  }
+  .slides-grid {
+    display: flex; gap: 8px; flex-wrap: wrap;
+  }
+  .slide-chip {
+    display: flex; align-items: center; gap: 6px;
+    background: var(--surface2); border: 1px solid var(--border);
+    border-radius: 8px; padding: 6px 10px;
+    font-size: 12px; font-family: 'Space Mono', monospace;
+  }
+  .slide-chip .type-dot {
+    width: 8px; height: 8px; border-radius: 50%;
+  }
+
+  .type-colors {
+  --title: #7c3aed;
+  --problem: #ef4444;
+  --existing-solutions: #f59e0b;
+  --proposed-solution: #10b981;
+  --architecture: #06b6d4;
+  --tech-stack: #8b5cf6;
+  --implementation: #ec4899;
+  --impact: #14b8a6;
+  --future-scope: #f97316;
+  --demo: #a855f7;
+  --team: #22c55e;
+  --thank-you: #64748b;
+}
+
+  .upload-actions {
+    display: flex; justify-content: flex-end; gap: 12px;
+    margin-top: 32px;
+  }
+
+  .tip-box {
+    background: var(--accent)11;
+    border: 1px solid var(--accent)33;
+    border-radius: 12px; padding: 16px 20px;
+    margin-top: 24px;
+    font-size: 13px; color: var(--muted);
+    display: flex; gap: 12px; align-items: flex-start;
+  }
+  .tip-box .tip-icon { font-size: 20px; flex-shrink: 0; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="upload-page">
+  <div class="container" style="max-width:700px">
+    <div class="page-header">
+      <div class="badge">Step 1 of 2</div>
+      <h1>Upload Your <span>PPT Template</span></h1>
+      <p>Upload your hackathon presentation template. We'll detect each slide automatically.</p>
+    </div>
+
+    <!-- Steps progress -->
+    <div class="steps-bar">
+      <div class="step active">
+        <div class="step-dot">1</div>
+        <div class="step-line"></div>
+      </div>
+      <div class="step">
+        <div class="step-dot">2</div>
+        <div class="step-line"></div>
+      </div>
+      <div class="step">
+        <div class="step-dot">3</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="upload-zone" id="uploadZone">
+        <input type="file" id="fileInput" accept=".ppt,.pptx" />
+        <div class="upload-icon">📂</div>
+        <h3>Drop your PPT template here</h3>
+        <p>Supports <strong>.ppt</strong> and <strong>.pptx</strong> files · Max 50MB</p>
+        <br>
+        <span class="btn btn-outline" style="pointer-events:none">Browse Files</span>
+      </div>
+
+      <div class="file-info" id="fileInfo">
+        <div class="file-icon">📊</div>
+        <div class="file-meta">
+          <div class="file-name" id="fileName">—</div>
+          <div class="file-size" id="fileSize">—</div>
+        </div>
+        <button class="remove-btn" onclick="removeFile()">✕ Remove</button>
+      </div>
+
+      <!-- Uploading indicator -->
+      <div id="uploadingMsg" style="display:none;text-align:center;padding:16px;color:var(--muted);font-size:14px">
+        <div style="display:inline-block;width:20px;height:20px;border:2px solid var(--accent);border-top-color:transparent;border-radius:50%;animation:spin 0.8s linear infinite;margin-right:8px;vertical-align:middle"></div>
+        Parsing template slides…
+      </div>
+
+      <div class="slides-preview" id="slidesPreview">
+        <h4>📋 Detected Slides</h4>
+        <div class="slides-grid" id="slidesGrid"></div>
+      </div>
+
+      <div class="tip-box">
+        <div class="tip-icon">💡</div>
+        <div>
+          <strong>Tip:</strong> Your template's design, colors, and fonts will be fully preserved.
+          We only fill in the text content and add diagrams where appropriate.
+        </div>
+      </div>
+
+      <div class="upload-actions">
+        <a href="/" class="btn btn-outline">← Back</a>
+        <button class="btn btn-primary" id="continueBtn" onclick="goToDetails()" disabled style="opacity:0.4">
+          Continue to Details →
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<style>
+@keyframes spin { to { transform: rotate(360deg); } }
+</style>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const TYPE_COLORS = {
+  title:'#7c3aed', problem:'#ef4444', existing_solutions:'#f59e0b',
+  proposed_solution:'#10b981', architecture:'#06b6d4', tech_stack:'#8b5cf6',
+  implementation:'#ec4899', impact:'#14b8a6', future_scope:'#f97316',
+  demo:'#a855f7', team:'#22c55e', thank_you:'#64748b', content:'#94a3b8'
+};
+
+const TYPE_LABELS = {
+  title:'Title', problem:'Problem', existing_solutions:'Existing Solutions',
+  proposed_solution:'Proposed Solution', architecture:'Architecture',
+  tech_stack:'Tech Stack', implementation:'Implementation',
+  impact:'Impact', future_scope:'Future Scope', demo:'Demo',
+  team:'Team', thank_you:'Thank You', content:'Content'
+};
+
+let sessionId = null;
+let templateFilename = null;
+
+const fileInput = document.getElementById('fileInput');
+const uploadZone = document.getElementById('uploadZone');
+
+uploadZone.addEventListener('dragover', e => { e.preventDefault(); uploadZone.classList.add('dragover'); });
+uploadZone.addEventListener('dragleave', () => uploadZone.classList.remove('dragover'));
+uploadZone.addEventListener('drop', e => {
+  e.preventDefault();
+  uploadZone.classList.remove('dragover');
+  const file = e.dataTransfer.files[0];
+  if (file) handleFile(file);
+});
+
+fileInput.addEventListener('change', e => {
+  if (e.target.files[0]) handleFile(e.target.files[0]);
+});
+
+async function handleFile(file) {
+  const ext = file.name.split('.').pop().toLowerCase();
+  if (!['ppt','pptx'].includes(ext)) {
+    showToast('Please upload a .ppt or .pptx file', 'error');
+    return;
+  }
+
+  document.getElementById('fileName').textContent = file.name;
+  document.getElementById('fileSize').textContent = (file.size / 1024 / 1024).toFixed(2) + ' MB';
+  document.getElementById('fileInfo').classList.add('show');
+  document.getElementById('uploadingMsg').style.display = 'block';
+  document.getElementById('slidesPreview').classList.remove('show');
+
+  const formData = new FormData();
+  formData.append('template', file);
+
+  try {
+    const res = await fetch('/api/upload-template', { method: 'POST', body: formData });
+    const data = await res.json();
+
+    document.getElementById('uploadingMsg').style.display = 'none';
+
+    if (!res.ok) {
+      showToast(data.error || 'Upload failed', 'error');
+      return;
+    }
+
+    sessionId = data.session_id;
+    templateFilename = data.filename;
+
+    // Show detected slides
+    const grid = document.getElementById('slidesGrid');
+    grid.innerHTML = '';
+    data.slides_info.forEach((s, i) => {
+      const color = TYPE_COLORS[s.type] || '#94a3b8';
+      const label = TYPE_LABELS[s.type] || s.type;
+      grid.innerHTML += `
+        <div class="slide-chip">
+          <span class="type-dot" style="background:${color}"></span>
+          <span style="color:var(--muted)">${i+1}.</span>
+          <span>${label}</span>
+        </div>`;
+    });
+
+    document.getElementById('slidesPreview').classList.add('show');
+    document.getElementById('continueBtn').disabled = false;
+    document.getElementById('continueBtn').style.opacity = '1';
+
+    showToast(`✓ ${data.slides_count} slides detected`, 'success');
+
+    // Store in sessionStorage
+    sessionStorage.setItem('session_id', sessionId);
+    sessionStorage.setItem('template_filename', templateFilename);
+    sessionStorage.setItem('slides_info', JSON.stringify(data.slides_info));
+
+  } catch (err) {
+    document.getElementById('uploadingMsg').style.display = 'none';
+    showToast('Network error: ' + err.message, 'error');
+  }
+}
+
+function removeFile() {
+  fileInput.value = '';
+  document.getElementById('fileInfo').classList.remove('show');
+  document.getElementById('slidesPreview').classList.remove('show');
+  document.getElementById('continueBtn').disabled = true;
+  document.getElementById('continueBtn').style.opacity = '0.4';
+  sessionId = null; templateFilename = null;
+}
+
+function goToDetails() {
+  if (!sessionId) { showToast('Please upload a template first', 'error'); return; }
+  window.location.href = '/project-details';
+}
+</script>
+{% endblock %}

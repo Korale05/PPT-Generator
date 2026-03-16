@@ -1,0 +1,290 @@
+{% extends "base.html" %}
+{% block title %}Generating — ClaudProject{% endblock %}
+
+{% block head %}
+<style>
+  .gen-page {
+    min-height: calc(100vh - 72px);
+    display: flex; align-items: center; justify-content: center;
+    padding: 40px 24px;
+  }
+  .gen-card {
+    max-width: 600px; width: 100%;
+    text-align: center;
+  }
+  .gen-card h2 { font-size: 28px; font-weight: 800; margin-bottom: 8px; }
+  .gen-card .sub { color: var(--muted); margin-bottom: 40px; }
+
+  /* ANIMATED SPINNER */
+  .spinner-wrap {
+    position: relative;
+    width: 120px; height: 120px;
+    margin: 0 auto 36px;
+  }
+  .spinner-ring {
+    position: absolute; inset: 0;
+    border-radius: 50%;
+    border: 3px solid transparent;
+    animation: spinRing linear infinite;
+  }
+  .ring1 { border-top-color: #7c3aed; animation-duration: 1.2s; }
+  .ring2 { border-right-color: #06b6d4; animation-duration: 1.8s; inset: 10px; }
+  .ring3 { border-bottom-color: #f59e0b; animation-duration: 2.4s; inset: 20px; }
+  @keyframes spinRing { to { transform: rotate(360deg); } }
+  .spinner-center {
+    position: absolute; inset: 0;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 32px;
+    animation: pulse 2s ease-in-out infinite;
+  }
+  @keyframes pulse { 0%,100%{transform:scale(1)} 50%{transform:scale(1.15)} }
+
+  /* STEPS LOG */
+  .steps-log {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 24px;
+    text-align: left;
+    margin-bottom: 24px;
+  }
+  .log-item {
+    display: flex; align-items: center; gap: 12px;
+    padding: 8px 0;
+    font-size: 14px;
+    border-bottom: 1px solid var(--border);
+    opacity: 0.3;
+    transition: all 0.5s;
+  }
+  .log-item:last-child { border-bottom: none; }
+  .log-item.active { opacity: 1; }
+  .log-item.done { opacity: 1; }
+  .log-icon {
+    width: 28px; height: 28px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0; font-size: 13px;
+    background: var(--surface2); border: 1px solid var(--border);
+  }
+  .log-item.done .log-icon { background: var(--success)22; border-color: var(--success)44; }
+  .log-item.active .log-icon {
+    background: var(--accent)22; border-color: var(--accent)44;
+    animation: iconPulse 1s infinite;
+  }
+  @keyframes iconPulse { 0%,100%{box-shadow:0 0 0 0 var(--accent)44} 50%{box-shadow:0 0 0 6px transparent} }
+  .log-text { flex: 1; }
+  .log-text .log-title { font-weight: 600; }
+  .log-text .log-sub { font-size: 11px; color: var(--muted); font-family: 'Space Mono', monospace; }
+  .log-status { font-size: 11px; color: var(--muted); font-family: 'Space Mono', monospace; }
+  .log-item.done .log-status { color: var(--success); }
+  .log-item.active .log-status { color: var(--accent2); }
+
+  .progress-bar-wrap {
+    background: var(--surface2);
+    border-radius: 99px; height: 6px;
+    overflow: hidden; margin-bottom: 8px;
+  }
+  .progress-bar {
+    height: 100%; border-radius: 99px;
+    background: var(--grad);
+    width: 0%; transition: width 0.5s ease;
+  }
+  .progress-label {
+    font-family: 'Space Mono', monospace;
+    font-size: 12px; color: var(--muted);
+    display: flex; justify-content: space-between;
+  }
+
+  .error-box {
+    display: none;
+    background: var(--danger)11;
+    border: 1px solid var(--danger)44;
+    border-radius: 12px; padding: 16px 20px;
+    color: var(--danger); font-size: 14px; text-align: left;
+    margin-top: 16px;
+  }
+  .error-box.show { display: block; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="gen-page">
+  <div class="gen-card">
+    <div class="spinner-wrap" id="spinnerWrap">
+      <div class="spinner-ring ring1"></div>
+      <div class="spinner-ring ring2"></div>
+      <div class="spinner-ring ring3"></div>
+      <div class="spinner-center">⚡</div>
+    </div>
+
+    <h2 id="genTitle">Generating Your Presentation</h2>
+    <p class="sub" id="genSub">Claude AI is crafting your slides. This takes about 30–60 seconds.</p>
+
+    <div class="steps-log">
+      <div class="log-item" id="step1">
+        <div class="log-icon">🔍</div>
+        <div class="log-text">
+          <div class="log-title">Analyzing Template</div>
+          <div class="log-sub">Detecting slide types & placeholders</div>
+        </div>
+        <div class="log-status" id="s1-status">waiting</div>
+      </div>
+      <div class="log-item" id="step2">
+        <div class="log-icon">🧠</div>
+        <div class="log-text">
+          <div class="log-title">Generating AI Content</div>
+          <div class="log-sub">Claude expanding your project description</div>
+        </div>
+        <div class="log-status" id="s2-status">waiting</div>
+      </div>
+      <div class="log-item" id="step3">
+        <div class="log-icon">🏗️</div>
+        <div class="log-text">
+          <div class="log-title">Creating Architecture Diagram</div>
+          <div class="log-sub">Generating system flow visualization</div>
+        </div>
+        <div class="log-status" id="s3-status">waiting</div>
+      </div>
+      <div class="log-item" id="step4">
+        <div class="log-icon">📊</div>
+        <div class="log-text">
+          <div class="log-title">Building Presentation</div>
+          <div class="log-sub">Filling slides with content & diagrams</div>
+        </div>
+        <div class="log-status" id="s4-status">waiting</div>
+      </div>
+      <div class="log-item" id="step5">
+        <div class="log-icon">✅</div>
+        <div class="log-text">
+          <div class="log-title">Finalizing PPTX</div>
+          <div class="log-sub">Saving and preparing download</div>
+        </div>
+        <div class="log-status" id="s5-status">waiting</div>
+      </div>
+    </div>
+
+    <div class="progress-bar-wrap">
+      <div class="progress-bar" id="progressBar"></div>
+    </div>
+    <div class="progress-label">
+      <span id="progressText">Starting…</span>
+      <span id="progressPct">0%</span>
+    </div>
+
+    <div class="error-box" id="errorBox">
+      <strong>⚠️ Generation Failed</strong><br>
+      <span id="errorMsg"></span>
+      <br><br>
+      <a href="/project-details" class="btn btn-outline" style="font-size:13px">← Try Again</a>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const steps = ['step1','step2','step3','step4','step5'];
+const statuses = ['s1-status','s2-status','s3-status','s4-status','s5-status'];
+const icons = ['🔍','🧠','🏗️','📊','✅'];
+const pcts = [10, 30, 55, 80, 100];
+
+function setStep(i, state) {
+  // i = 0-based index
+  const el = document.getElementById(steps[i]);
+  el.classList.remove('active','done');
+  if (state === 'active') { el.classList.add('active'); document.getElementById(statuses[i]).textContent = 'running…'; }
+  if (state === 'done') {
+    el.classList.add('done');
+    document.getElementById(statuses[i]).textContent = '✓ done';
+    el.querySelector('.log-icon').textContent = '✅';
+  }
+  setProgress(pcts[i]);
+}
+
+function setProgress(pct) {
+  document.getElementById('progressBar').style.width = pct + '%';
+  document.getElementById('progressPct').textContent = pct + '%';
+}
+
+function setProgressText(t) { document.getElementById('progressText').textContent = t; }
+
+async function startGeneration() {
+  const data = sessionStorage.getItem('project_data');
+  if (!data) {
+    showError('Session data missing. Please start over.');
+    return;
+  }
+
+  const payload = JSON.parse(data);
+
+  // Animate steps 1 → 2 (fake delay for UI)
+  setStep(0, 'active');
+  setProgressText('Analyzing template…');
+  await delay(1200);
+  setStep(0, 'done');
+
+  setStep(1, 'active');
+  setProgressText('Claude AI is generating content…');
+  await delay(600);
+
+  try {
+    const res = await fetch('/api/generate-presentation', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+
+    setStep(1, 'done');
+    setStep(2, 'active');
+    setProgressText('Creating architecture diagram…');
+    await delay(800);
+
+    setStep(2, 'done');
+    setStep(3, 'active');
+    setProgressText('Building presentation slides…');
+    await delay(600);
+
+    const result = await res.json();
+
+    if (!res.ok) {
+      showError(result.error || 'Generation failed');
+      return;
+    }
+
+    setStep(3, 'done');
+    setStep(4, 'active');
+    setProgressText('Finalizing…');
+    await delay(800);
+    setStep(4, 'done');
+
+    setProgressText('Presentation ready!');
+
+    // Store output filename
+    sessionStorage.setItem('output_filename', result.output_filename);
+    sessionStorage.setItem('slides_generated', result.slides_generated);
+
+    // Update UI
+    document.getElementById('spinnerWrap').innerHTML = '<div style="font-size:80px;animation:pulse 1s ease-in-out infinite">🎉</div>';
+    document.getElementById('genTitle').textContent = 'Presentation Ready!';
+    document.getElementById('genSub').textContent = `${result.slides_generated || '?'} slides generated successfully.`;
+
+    await delay(1200);
+    window.location.href = '/result';
+
+  } catch (err) {
+    showError('Network error: ' + err.message);
+  }
+}
+
+function showError(msg) {
+  document.getElementById('spinnerWrap').innerHTML = '<div style="font-size:64px">❌</div>';
+  document.getElementById('genTitle').textContent = 'Generation Failed';
+  document.getElementById('genSub').textContent = '';
+  document.getElementById('errorMsg').textContent = msg;
+  document.getElementById('errorBox').classList.add('show');
+}
+
+function delay(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+window.addEventListener('load', startGeneration);
+</script>
+{% endblock %}

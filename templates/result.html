@@ -1,0 +1,210 @@
+{% extends "base.html" %}
+{% block title %}Download Presentation — ClaudProject{% endblock %}
+
+{% block head %}
+<style>
+  .result-page {
+    min-height: calc(100vh - 72px);
+    padding: 60px 24px 80px;
+    display: flex; align-items: flex-start; justify-content: center;
+  }
+  .result-inner { max-width: 760px; width: 100%; }
+
+  /* SUCCESS HEADER */
+  .success-header {
+    text-align: center; margin-bottom: 48px;
+  }
+  .success-icon-wrap {
+    width: 88px; height: 88px; border-radius: 50%;
+    background: var(--success)22;
+    border: 2px solid var(--success)44;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 40px;
+    margin: 0 auto 20px;
+    animation: popIn 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+  }
+  @keyframes popIn { 0%{transform:scale(0);opacity:0} 100%{transform:scale(1);opacity:1} }
+  .success-header h1 { font-size: 36px; font-weight: 800; margin-bottom: 8px; }
+  .success-header p { color: var(--muted); font-size: 16px; }
+
+  /* DOWNLOAD CARD */
+  .download-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 32px;
+    margin-bottom: 24px;
+    position: relative; overflow: hidden;
+  }
+  .download-card::before {
+    content: '';
+    position: absolute; top: 0; left: 0; right: 0;
+    height: 2px;
+    background: var(--grad);
+  }
+  .file-row {
+    display: flex; align-items: center; gap: 16px;
+    padding: 16px 20px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    margin-bottom: 20px;
+  }
+  .file-row .ppt-icon { font-size: 40px; flex-shrink: 0; }
+  .file-row .file-details { flex: 1; }
+  .file-row .file-name { font-weight: 700; font-size: 15px; font-family: 'Space Mono', monospace; }
+  .file-row .file-meta { color: var(--muted); font-size: 12px; margin-top: 2px; }
+
+  .download-btn {
+    display: flex; align-items: center; justify-content: center; gap: 10px;
+    width: 100%;
+    background: var(--grad);
+    color: white; border: none;
+    border-radius: 14px; padding: 18px;
+    font-family: 'Syne', sans-serif;
+    font-size: 16px; font-weight: 700;
+    cursor: pointer; text-decoration: none;
+    transition: all 0.2s;
+    box-shadow: 0 8px 32px #7c3aed44;
+  }
+  .download-btn:hover { opacity: 0.9; transform: translateY(-2px); box-shadow: 0 12px 40px #7c3aed66; }
+
+  /* STATS */
+  .stats-row {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px;
+    margin-bottom: 24px;
+  }
+  .stat-box {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px; padding: 20px;
+    text-align: center;
+  }
+  .stat-value { font-size: 28px; font-weight: 800; margin-bottom: 4px; }
+  .stat-label { font-size: 12px; color: var(--muted); font-family: 'Space Mono', monospace; text-transform: uppercase; }
+
+  /* NEXT STEPS */
+  .next-steps {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px; padding: 28px;
+  }
+  .next-steps h3 { font-size: 16px; font-weight: 700; margin-bottom: 16px; }
+  .next-list { list-style: none; display: flex; flex-direction: column; gap: 10px; }
+  .next-list li {
+    display: flex; align-items: flex-start; gap: 10px;
+    font-size: 14px; color: var(--muted);
+  }
+  .next-list li .bullet {
+    width: 20px; height: 20px; border-radius: 50%;
+    background: var(--accent)22; color: var(--accent);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 10px; flex-shrink: 0; margin-top: 1px;
+  }
+
+  .action-row {
+    display: flex; gap: 12px; margin-top: 24px; flex-wrap: wrap;
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="result-page">
+  <div class="result-inner">
+    <div class="success-header">
+      <div class="success-icon-wrap">🎉</div>
+      <h1>Your Presentation is <span style="background:var(--grad);-webkit-background-clip:text;-webkit-text-fill-color:transparent">Ready!</span></h1>
+      <p>Claude AI has generated your complete hackathon presentation.</p>
+    </div>
+
+    <!-- Stats -->
+    <div class="stats-row">
+      <div class="stat-box">
+        <div class="stat-value" style="color:var(--accent2)" id="slidesCount">—</div>
+        <div class="stat-label">Slides Generated</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-value" style="color:var(--success)">AI</div>
+        <div class="stat-label">Powered by Claude</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-value" style="color:var(--accent3)">1</div>
+        <div class="stat-label">Diagram Included</div>
+      </div>
+    </div>
+
+    <!-- Download -->
+    <div class="download-card">
+      <div class="file-row">
+        <div class="ppt-icon">📊</div>
+        <div class="file-details">
+          <div class="file-name" id="outputFilename">presentation.pptx</div>
+          <div class="file-meta">PowerPoint Presentation · PPTX format · Ready to present</div>
+        </div>
+        <div style="background:var(--success)22;color:var(--success);border:1px solid var(--success)44;padding:4px 12px;border-radius:6px;font-size:11px;font-family:'Space Mono',monospace">✓ READY</div>
+      </div>
+      <a class="download-btn" id="downloadBtn" href="#" onclick="downloadFile(event)">
+        <span style="font-size:20px">⬇️</span>
+        Download Presentation (.pptx)
+      </a>
+    </div>
+
+    <!-- Next Steps -->
+    <div class="next-steps">
+      <h3>🚀 Next Steps for Your Hackathon</h3>
+      <ul class="next-list">
+        <li>
+          <div class="bullet">1</div>
+          <span><strong>Review each slide</strong> — The AI fills content intelligently, but always review and add your personal touches.</span>
+        </li>
+        <li>
+          <div class="bullet">2</div>
+          <span><strong>Add screenshots / demos</strong> — Insert actual product screenshots or demo GIFs to bring slides alive.</span>
+        </li>
+        <li>
+          <div class="bullet">3</div>
+          <span><strong>Practice your pitch</strong> — 3 minutes per slide max. Know your problem statement cold.</span>
+        </li>
+        <li>
+          <div class="bullet">4</div>
+          <span><strong>Focus on judges</strong> — Emphasize impact, scalability, and why your team can execute.</span>
+        </li>
+      </ul>
+      <div class="action-row">
+        <a href="/upload" class="btn btn-outline">🔄 Generate Another</a>
+        <a href="/" class="btn btn-outline">← Home</a>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+window.addEventListener('load', () => {
+  const filename = sessionStorage.getItem('output_filename');
+  const slides = sessionStorage.getItem('slides_generated');
+
+  if (!filename) {
+    showToast('No presentation found. Please generate one first.', 'error');
+    setTimeout(() => window.location.href = '/upload', 2500);
+    return;
+  }
+
+  document.getElementById('outputFilename').textContent = filename;
+  document.getElementById('slidesCount').textContent = slides || '—';
+  document.getElementById('downloadBtn').href = `/api/download/${filename}`;
+});
+
+function downloadFile(e) {
+  const filename = sessionStorage.getItem('output_filename');
+  if (!filename) {
+    e.preventDefault();
+    showToast('File not found', 'error');
+    return;
+  }
+  document.getElementById('downloadBtn').href = `/api/download/${filename}`;
+  showToast('⬇️ Download started!', 'success');
+}
+</script>
+{% endblock %}

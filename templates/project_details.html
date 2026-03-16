@@ -1,0 +1,238 @@
+{% extends "base.html" %}
+{% block title %}Project Details — ClaudProject{% endblock %}
+
+{% block head %}
+<style>
+  .details-page { padding: 40px 24px 80px; }
+  .form-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+  }
+  .form-grid .full { grid-column: 1 / -1; }
+
+  .form-group { display: flex; flex-direction: column; gap: 8px; }
+  .form-label {
+    font-size: 13px; font-weight: 700;
+    color: var(--text);
+    display: flex; align-items: center; gap: 6px;
+  }
+  .form-label .req { color: var(--accent2); }
+  .form-label .hint { color: var(--muted); font-weight: 400; font-size: 11px; margin-left: auto; }
+
+  .form-input, .form-textarea, .form-select {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px 16px;
+    color: var(--text);
+    font-family: 'Syne', sans-serif;
+    font-size: 14px;
+    transition: all 0.2s;
+    width: 100%;
+    outline: none;
+  }
+  .form-input:focus, .form-textarea:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--accent)22;
+  }
+  .form-input::placeholder, .form-textarea::placeholder { color: var(--muted); }
+  .form-textarea { resize: vertical; min-height: 100px; line-height: 1.6; }
+  .form-textarea.tall { min-height: 130px; }
+
+  .char-count {
+    font-size: 11px; color: var(--muted); text-align: right;
+    font-family: 'Space Mono', monospace;
+  }
+
+  .section-divider {
+    border: none; border-top: 1px solid var(--border);
+    margin: 8px 0;
+  }
+  .section-label {
+    font-size: 11px; font-weight: 700; color: var(--muted);
+    text-transform: uppercase; letter-spacing: 2px;
+    margin-bottom: 4px;
+    font-family: 'Space Mono', monospace;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .section-label::after {
+    content: ''; flex: 1; height: 1px; background: var(--border);
+  }
+
+  .form-actions {
+    display: flex; justify-content: space-between; align-items: center;
+    margin-top: 32px; padding-top: 24px;
+    border-top: 1px solid var(--border);
+  }
+  .form-actions .info { font-size: 12px; color: var(--muted); max-width: 300px; }
+
+  .ai-hint {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--accent2);
+    border-radius: 10px; padding: 12px 16px;
+    font-size: 12px; color: var(--muted);
+    margin-top: -4px;
+  }
+  .ai-hint strong { color: var(--accent2); }
+
+  @media (max-width: 640px) {
+    .form-grid { grid-template-columns: 1fr; }
+    .form-grid .full { grid-column: 1; }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="details-page">
+  <div class="container" style="max-width:800px">
+    <div class="page-header">
+      <div class="badge">Step 2 of 2</div>
+      <h1>Describe Your <span>Project</span></h1>
+      <p>Tell us about your hackathon project. The more detail, the better the slides.</p>
+    </div>
+
+    <!-- Steps progress -->
+    <div class="steps-bar">
+      <div class="step done">
+        <div class="step-dot">✓</div>
+        <div class="step-line done"></div>
+      </div>
+      <div class="step active">
+        <div class="step-dot">2</div>
+        <div class="step-line"></div>
+      </div>
+      <div class="step">
+        <div class="step-dot">3</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="section-label">🏷️ Basic Info</div>
+      <br>
+      <div class="form-grid">
+        <div class="form-group">
+          <label class="form-label">Project Name <span class="req">*</span></label>
+          <input class="form-input" id="project_name" placeholder="e.g. AI Pothole Detector" maxlength="60" />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Team Name <span class="req">*</span></label>
+          <input class="form-input" id="team_name" placeholder="e.g. Team Nexus" maxlength="60" />
+        </div>
+        <div class="form-group full">
+          <label class="form-label">Team Members <span class="req">*</span> <span class="hint">comma separated</span></label>
+          <input class="form-input" id="team_members" placeholder="Alice, Bob, Charlie, Diana" />
+        </div>
+      </div>
+
+      <br>
+      <div class="section-label">💡 Project Details</div>
+      <br>
+      <div class="form-grid">
+        <div class="form-group full">
+          <label class="form-label">Project Description <span class="req">*</span></label>
+          <textarea class="form-textarea tall" id="project_description"
+            placeholder="Describe what your project does, the problem it solves, and your unique approach..."
+            oninput="updateCount(this,'desc_count',500)"></textarea>
+          <div class="char-count"><span id="desc_count">0</span>/500</div>
+          <div class="ai-hint">
+            <strong>AI Tip:</strong> Be specific! Mention the domain, the core technology, and the key innovation.
+            Example: "CNN-based real-time pothole detection using smartphone cameras to alert civic authorities."
+          </div>
+        </div>
+        <div class="form-group full">
+          <label class="form-label">Technology Stack <span class="req">*</span></label>
+          <input class="form-input" id="tech_stack"
+            placeholder="Python, TensorFlow, React, FastAPI, PostgreSQL, Docker..." />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Target Users <span class="req">*</span></label>
+          <textarea class="form-textarea" id="target_users"
+            placeholder="Who will use this? e.g. Municipal corporations, road inspection teams..."
+            oninput="updateCount(this,'users_count',200)"></textarea>
+          <div class="char-count"><span id="users_count">0</span>/200</div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Future Scope <span class="req">*</span></label>
+          <textarea class="form-textarea" id="future_scope"
+            placeholder="What features would you add next? e.g. Mobile app, multi-city support..."
+            oninput="updateCount(this,'future_count',200)"></textarea>
+          <div class="char-count"><span id="future_count">0</span>/200</div>
+        </div>
+        <div class="form-group full">
+          <label class="form-label">Implementation Details <span class="req">*</span></label>
+          <textarea class="form-textarea tall" id="implementation_details"
+            placeholder="How is your project built? Key technical decisions, architecture choices, APIs used..."
+            oninput="updateCount(this,'impl_count',400)"></textarea>
+          <div class="char-count"><span id="impl_count">0</span>/400</div>
+        </div>
+      </div>
+
+      <div class="form-actions">
+        <div class="info">
+          🤖 Claude AI will use your inputs to generate professional slide content optimized for hackathon judges.
+        </div>
+        <div style="display:flex;gap:10px">
+          <a href="/upload" class="btn btn-outline">← Back</a>
+          <button class="btn btn-primary btn-lg" onclick="submitForm()" id="generateBtn">
+            ⚡ Generate Presentation
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function updateCount(el, countId, max) {
+  document.getElementById(countId).textContent = el.value.length;
+}
+
+// Check session data
+window.addEventListener('load', () => {
+  const sid = sessionStorage.getItem('session_id');
+  const fname = sessionStorage.getItem('template_filename');
+  if (!sid || !fname) {
+    showToast('Please upload a template first', 'error');
+    setTimeout(() => window.location.href = '/upload', 2000);
+  }
+});
+
+async function submitForm() {
+  const fields = {
+    project_name: document.getElementById('project_name').value.trim(),
+    team_name: document.getElementById('team_name').value.trim(),
+    team_members: document.getElementById('team_members').value.trim(),
+    project_description: document.getElementById('project_description').value.trim(),
+    tech_stack: document.getElementById('tech_stack').value.trim(),
+    target_users: document.getElementById('target_users').value.trim(),
+    future_scope: document.getElementById('future_scope').value.trim(),
+    implementation_details: document.getElementById('implementation_details').value.trim(),
+  };
+
+  const missing = Object.entries(fields).filter(([k,v]) => !v);
+  if (missing.length > 0) {
+    showToast(`Please fill in: ${missing.map(([k])=>k.replace(/_/g,' ')).join(', ')}`, 'error');
+    return;
+  }
+
+  const session_id = sessionStorage.getItem('session_id');
+  const template_filename = sessionStorage.getItem('template_filename');
+
+  if (!session_id || !template_filename) {
+    showToast('Session expired. Please re-upload your template.', 'error');
+    setTimeout(() => window.location.href = '/upload', 2000);
+    return;
+  }
+
+  const payload = { ...fields, session_id, template_filename };
+  sessionStorage.setItem('project_data', JSON.stringify(payload));
+
+  // Navigate to generating page
+  window.location.href = '/generating';
+}
+</script>
+{% endblock %}
